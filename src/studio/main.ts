@@ -4,4 +4,4 @@ import '@/css/controls.css';
 import '@/css/studio.css';
 import StudioApp from './StudioApp.vue';
 
-createApp(StudioApp).mount('#app');
+void import('@/fractal.ts').then((f) => f.loadStars()).then(() => createApp(StudioApp).mount('#app'));

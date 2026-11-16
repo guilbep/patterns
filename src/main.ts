@@ -7,7 +7,7 @@ import { landedGrown, params, roles, usingImage, usingPatchwork } from './state.
 import { LOGO_DEFAULT, logoSvg } from './logo.ts';
 import { svgToDataUri } from './css.ts';
 
-createApp(App).mount('#app');
+void import('@/fractal.ts').then((f) => f.loadStars()).then(() => createApp(App).mount('#app'));
 initShare();
 
 // Live favicon: the current kind and seed in the current colors. Image and patchwork keep the last single pattern.

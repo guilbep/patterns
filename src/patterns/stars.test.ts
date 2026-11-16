@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { svgFromPolylines } from '../fractal.ts';
+import { KIND_LABELS, svgFromPolylines, type Kind } from '../fractal.ts';
 import { hankinPolygon, hankinSegments, starGeneratorAt } from './stars.ts';
-import { tiling, type TilingId } from './tilings.ts';
+import { TILING_LABELS, tiling, type TilingId } from './tilings.ts';
 import { mulberry32, wrap, type Pt } from './util.ts';
 
 const IDS: TilingId[] = ['square', 'hex', '488', '3636', '4612'];
@@ -84,4 +84,8 @@ test('generator: inside the tile after wrap, text size under the cap', () => {
       assert.ok(svg.length <= 60000, `${id} ${deg}: ${svg.length}`);
     }
   console.log(`max svg length: ${max}`);
+});
+
+test('each star kind is labelled with its tiling name', () => {
+  for (const id of IDS) assert.equal(KIND_LABELS[`star-${id}` as Kind], `${TILING_LABELS[id].split(' ')[0]} stars`);
 });

@@ -55,8 +55,7 @@ import { THEME_WILD_MAX_DEPTH, leaves, nest, river, thorns } from './patterns/th
 import { circuit, maze, topo } from './patterns/themes.ts';
 import { PENROSE_ASPECT, PENROSE_MAX_DEPTH, penroseArcs, penroseArcsPath, penroseBoth, penroseEdges } from './penrose.ts';
 import { QUASI_MAX_DEPTH, dodecaEdges, dodecaStars, octaEdges, octaStars } from './quasi.ts';
-import { starGeneratorAt } from './patterns/stars.ts';
-import { TILING_LABELS, type TilingId } from './patterns/tilings.ts';
+import type { TilingId } from './patterns/tilings.ts';
 import { mulberry32, wrap, type Generator, type Pt, type Rng } from './patterns/util.ts';
 import { pathData, sceneToSvg, squareScene } from './scene.ts';
 import { NO_FILL, fillScene } from './fills.ts';
@@ -182,16 +181,25 @@ export const CONTACT_ANGLE = { min: 20, max: 85, default: 78 } as const;
 export const clampAngle = (deg: number = CONTACT_ANGLE.default): number =>
   Number.isFinite(deg) ? Math.round(Math.min(CONTACT_ANGLE.max, Math.max(CONTACT_ANGLE.min, deg))) : CONTACT_ANGLE.default;
 const HEX_TILINGS: readonly TilingId[] = ['hex', '3636', '4612'];
-function starKind(id: TilingId) {
+// The star code stays out of the start JS: entry points await loadStars() before they mount, and Node (the tests) loads it
+// below. Until then a star generator draws nothing ([]).
+// ponytail: the tiling name (first word of TILING_LABELS) is repeated here; fractal.test.ts pins that they agree.
+let starAt: typeof import('./patterns/stars.ts').starGeneratorAt | null = null;
+export const loadStars = (): Promise<void> =>
+  import('./patterns/stars.ts').then((m) => {
+    starAt ??= m.starGeneratorAt;
+  });
+function starKind(id: TilingId, name: string) {
   const hexagonal = HEX_TILINGS.includes(id);
   const star = (angle: number): Generator => {
-    const g = starGeneratorAt(id, angle);
+    let g: Generator | undefined;
     return (rnd, depth, size) => {
-      const polys = wrap(g(rnd, depth, size), size);
+      if (!starAt) return [];
+      const polys = wrap((g ??= starAt(id, angle))(rnd, depth, size), size);
       return hexagonal ? polys.map((p) => p.map(([x, y]): Pt => [x, y / HEX_ASPECT])) : polys;
     };
   };
-  const label = `${TILING_LABELS[id].split(' ')[0]} stars`;
+  const label = `${name} stars`;
   return {
     family: 'star' as const,
     label,
@@ -221,6 +229,7 @@ const nodeProcess = (globalThis as { process?: { getBuiltinModule?: (id: string)
 if (nodeProcess?.getBuiltinModule) {
   const require = nodeProcess.getBuiltinModule('module').createRequire(import.meta.url);
   useGrown(require('./patterns/reaction.ts'), require('./patterns/dla.ts'));
+  starAt = require('./patterns/stars.ts').starGeneratorAt;
 }
 const grownGen =
   (kind: GrownKind): Generator =>
@@ -342,11 +351,11 @@ const PATTERNS: Readonly<
   p31m: { family: 'symmetry', label: 'p31m third turn, mirrors off center', maxDepth: 3, gen: p31m, aspect: HEX_ASPECT },
   p6: { family: 'symmetry', label: 'p6 sixth turn', maxDepth: 3, gen: p6, aspect: HEX_ASPECT },
   p6m: { family: 'symmetry', label: 'p6m sixth turn and mirrors', maxDepth: 2, gen: p6m, aspect: HEX_ASPECT },
-  'star-square': starKind('square'),
-  'star-hex': starKind('hex'),
-  'star-488': starKind('488'),
-  'star-3636': starKind('3636'),
-  'star-4612': starKind('4612'),
+  'star-square': starKind('square', '4.4.4.4'),
+  'star-hex': starKind('hex', '6.6.6'),
+  'star-488': starKind('488', '4.8.8'),
+  'star-3636': starKind('3636', '3.6.3.6'),
+  'star-4612': starKind('4612', '4.6.12'),
   // Patterns from nature: 50 to 170 ms each on a desktop, so the page grows them in the heavy worker (state.ts).
   'turing-stripes': { family: 'theme', label: 'Turing stripes', maxDepth: 3, gen: grownGen('turing-stripes'), grown: true },
   'turing-spots': { family: 'theme', label: 'Turing spots', maxDepth: 3, gen: grownGen('turing-spots'), grown: true },
